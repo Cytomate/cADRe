@@ -38,6 +38,15 @@ class LoadFromTheInstallFolder(unittest.TestCase):
         self.assertEqual(mod.__version__, "fake")
         self.assertEqual(sys.path[-1], self.site)          # appended: it shadows nothing
 
+    def test_a_half_deleted_copy_is_left_out(self):
+        # only the extension module survived (it was locked while the folder was deleted):
+        # importing the bare folder would give an empty namespace package, not psutil
+        os.makedirs(os.path.join(self.site, self.NAME))
+        open(os.path.join(self.site, self.NAME, "_psutil_windows.pyd"), "wb").close()
+        self.assertIsNone(procs._load_psutil(self.site, self.NAME))
+        self.assertNotIn(self.site, sys.path)
+        self.assertNotIn(self.NAME, sys.modules)
+
     def test_a_copy_that_does_not_load_is_left_out(self):
         self.package("raise OSError('DLL load failed')\n")  # built for another Python or CPU
         self.assertIsNone(procs._load_psutil(self.site, self.NAME))

@@ -36,7 +36,9 @@ def _load_psutil(site=None, name="psutil"):
     if site is None:
         from . import paths
         site = paths.SITE
-    if os.path.isdir(os.path.join(site, name)):
+    # a real package, not a bare folder: a half-deleted copy (a file still locked by a running
+    # Python when the folder was removed) would import as an empty namespace package
+    if os.path.isfile(os.path.join(site, name, "__init__.py")):
         sys.path.append(site)                  # last: it must never shadow anything
         try:
             return importlib.import_module(name)
