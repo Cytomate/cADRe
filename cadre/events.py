@@ -20,6 +20,7 @@ LOG_DIR = os.environ.get("CADRE_HOME") or os.path.join(os.path.expanduser("~"), 
 LOG_FILE = os.path.join(LOG_DIR, "events.jsonl")
 LOG_MAX_BYTES = 20 * 1024 * 1024          # then events.jsonl -> events.jsonl.1 (same rule in emit.py)
 LOAD_BYTES = 512 * 1024                   # history loaded at start
+COMMAND_MAX = 4000                        # a shell command's cap (emit.py stores it whole up to this)
 FIELDS = ("ts", "agent", "event", "session_id", "cwd", "transcript_path", "permission_mode",
           "tool", "detail", "failed", "notification_type", "command", "path")
 
@@ -31,7 +32,7 @@ def clean(raw):
     ev = {k: raw.get(k) for k in FIELDS if raw.get(k) is not None}
     for k in ("detail", "tool", "event", "cwd", "agent", "command", "path"):
         if isinstance(ev.get(k), str):
-            ev[k] = ev[k][:300]
+            ev[k] = ev[k][:COMMAND_MAX if k == "command" else 300]
     if not isinstance(ev.get("ts"), (int, float)):
         ev["ts"] = time.time()
     if not ev.get("event") or not ev.get("session_id"):

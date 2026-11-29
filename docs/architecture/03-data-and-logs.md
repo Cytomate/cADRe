@@ -78,7 +78,8 @@ Fields (`events.FIELDS`; keys whose value is null are left out):
 | `failed` | bool | `PostToolUseFailure`, `ErrorOccurred` | true |
 | `notification_type` | string | `Notification` | the agent's notification kind, e.g. Claude Code's `idle_prompt` |
 
-When reading, `events.clean()` keeps only these fields, caps strings at 300 characters,
+When reading, `events.clean()` keeps only these fields, caps strings at 300 characters
+(`command` at 4,000: emit.py keeps a command whole, see [02 · Hooks](02-hooks.md)),
 fills a missing `ts`, and drops lines without `event` or `session_id`. In memory the store
 also adds `received`. Feed items from ZCode's DB have the same shape plus `project` and
 `source: "zcode-db"`.

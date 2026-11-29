@@ -107,7 +107,7 @@ class Secrets(unittest.TestCase):
         ev = emit.build({"session_id": "s", "tool_name": "Bash",
                          "tool_input": {"command": "cat > a <<EOF\nx\nEOF", "description": "write a"}},
                         "claude-code", "PostToolUse")
-        self.assertEqual((ev["detail"], ev["command"]), ("write a", "cat > a <<EOF\nx\nEOF"))
+        self.assertEqual((ev["detail"], ev["command"]), ("write a", "cat > a <<EOF\n… heredoc, 1 line …\nEOF"))
         ev = emit.build({"session_id": "s", "toolName": "edit", "toolArgs": '{"filePath": "/w/a.py"}'},
                         "copilot", "postToolUse")
         self.assertEqual(ev["path"], "/w/a.py")

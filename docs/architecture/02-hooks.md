@@ -208,7 +208,7 @@ and `Info`). Unmapped names just get their first letter upper-cased (`sessionSta
 | `cwd` | `cwd`, `workspace_roots[0]`, `tool_info.cwd`, env `DEVIN_PROJECT_DIR`, env `GEMINI_CWD` |
 | `transcript_path` | `transcript_path`, `transcriptPath` |
 | `tool`, `detail` (tool events) | `tool_name`/`toolName`; detail = first of `description`, `command`, `command_line`, `file_path`, `filePath`, `path`, `notebook_path`, `pattern`, `url`, `query`, `skill`, `mcp_tool_name` from the tool input, ≤160 chars |
-| `command`, `path` (tool events) | for detection: the shell command as run (`command`, `command_line`, `cmd`; line breaks kept so heredocs stay recognisable) and the file touched (`file_path`, `filePath`, `path`, `notebook_path`), ≤300 chars each |
+| `command`, `path` (tool events) | for detection: the shell command as run (`command`, `command_line`, `cmd`), whole, line breaks kept, but each heredoc body replaced by `… heredoc, N lines …` (plus any `[redacted:<kind>]` it held); over 4,000 chars the middle goes, the start and last 1,000 stay (`command_text()`); and the file touched (`file_path`, `filePath`, `path`, `notebook_path`), ≤300 chars |
 | `detail` (prompt) | `prompt` / `tool_info.user_prompt`, ≤200 chars |
 | `detail` (notification) | `message` / `title`, ≤200 chars; plus `notification_type` |
 | `failed` | true for `PostToolUseFailure` and `ErrorOccurred` |

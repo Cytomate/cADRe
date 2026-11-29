@@ -51,6 +51,9 @@ events show. ZCode's events (from its DB) are reviewed the same way in the snaps
 * Only what hooks and ZCode's DB report: agents without hooks get process rules only.
 * Hook events before 2026-11-10 have no `command`/`path` field; for Claude Code their
   `detail` is Bash's description, so shell rules can't see them.
-* Commands are capped at 300 characters by emit.py, so a pattern after that is missed.
+* Heredoc bodies aren't stored (emit.py replaces each with `… heredoc, N lines …`, listing
+  any `[redacted:<kind>]` marks found in it), so a script fed to `python - <<EOF` is not
+  seen; rules strip heredocs anyway. Before 2026-11-29 commands were cut at 300 characters;
+  now a command over 4,000 loses its middle, keeping the start and the last 1,000.
 * No blocking. What is done with a finding (alerts, Pause / Resume / Kill by hand) is
   `cadre/respond`, see [10 · Response](10-response.md); automatic responses come later.

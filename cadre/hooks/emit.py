@@ -14,7 +14,8 @@ Each event is appended as one JSON line to ~/.cadre/events.jsonl, which the dash
 Guarantees (this script must never disturb the agent):
   * never prints anything (stdout of some hooks is injected into the agent's context)
   * always exits 0, whatever happens
-  * records only short summaries - never file contents, tool output or full prompts
+  * records only short summaries - never file contents, tool output or full prompts; a shell
+    command is kept whole for detection, but with heredoc bodies (file text) left out
   * no network by default; with CADRE_URL set it also POSTs there, giving up after 0.5s
 
 Off switch: set CADRE_HOOKS=0 in the environment, or create ~/.cadre/paused (the menu bar
@@ -78,10 +79,35 @@ def short(v, n):
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
-def clip(v, n):
-    """Like short(), but keeps line breaks (a command's heredoc must stay recognisable)."""
+COMMAND_MAX = 4000                    # longest command kept (same cap in cadre/events.py)
+COMMAND_TAIL = 1000                   # of which the end: `&& git push`, `> file` live there
+# a heredoc: its opener (the rest of that line is still the command), body, terminator line.
+# The delimiter starts with a letter or _ so `$((1<<2))` isn't one; `<<<` is a here-string.
+HEREDOC = re.compile(r"(?<!<)(<<-?[ \t]*(['\"]?)([A-Za-z_]\w*)\2[^\n]*\n)(.*?)(^[ \t]*\3[ \t]*$|\Z)", re.S | re.M)
+MARK = re.compile(r"\[redacted:[\w-]+\]")
+
+
+def _body_marker(m):
+    body = m.group(4)
+    n = body.count("\n") + (0 if body.endswith("\n") or not body else 1)
+    marks = sorted(set(MARK.findall(body)))      # a secret in the body must still be flagged
+    note = "… heredoc, %d line%s%s …" % (n, "" if n == 1 else "s", (": " + " ".join(marks)) if marks else "")
+    return m.group(1) + note + ("\n" + m.group(5) if m.group(5) else "")
+
+
+def command_text(v):
+    """A shell command as stored: complete, except that each heredoc body (text the command
+    writes or feeds to a program, often a whole file) becomes one line saying how long it was.
+    Secrets redacted first. Over COMMAND_MAX, the middle goes and the start and the end stay."""
     s = redact(str(v or "")).replace("\r\n", "\n").replace("\r", "\n").strip()
-    return s if len(s) <= n else s[: n - 1] + "…"
+    if "<<" in s:
+        s = HEREDOC.sub(_body_marker, s)
+    if len(s) > COMMAND_MAX:
+        cut = " … [%d characters left out] … "
+        head = COMMAND_MAX - COMMAND_TAIL - len(cut % len(s))
+        cut %= len(s) - head - COMMAND_TAIL
+        s = s[:head] + cut + s[len(s) - COMMAND_TAIL:]
+    return s
 
 
 def _tool_input(inp):
@@ -108,7 +134,8 @@ def summarise_tool(inp):
 
 def tool_target(inp):
     """(command, path) of a tool call, for cADRe's detection rules: the shell command as run and
-    the file it touched. Both short (300 chars) and with secrets redacted, like every summary."""
+    the file it touched, with secrets redacted like every summary. The command is kept whole
+    except for heredoc bodies (see command_text); the path is capped at 300 chars."""
     inp = _tool_input(inp)
     if not isinstance(inp, dict):
         return None, None
@@ -116,7 +143,7 @@ def tool_target(inp):
     if isinstance(cmd, list):
         cmd = " ".join(str(x) for x in cmd)
     path = first(inp.get("file_path"), inp.get("filePath"), inp.get("path"), inp.get("notebook_path"))
-    return (clip(cmd, 300) if isinstance(cmd, str) and cmd else None,
+    return (command_text(cmd) if isinstance(cmd, str) and cmd else None,
             short(path, 300) if isinstance(path, str) and path else None)
 
 

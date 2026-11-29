@@ -30,6 +30,8 @@ class Clean(unittest.TestCase):
         ev = events.clean({"ts": 1, "event": "Stop", "session_id": "s", "detail": "x" * 1000, "evil": 1})
         self.assertNotIn("evil", ev)
         self.assertEqual(len(ev["detail"]), 300)
+        ev = events.clean({"ts": 1, "event": "PostToolUse", "session_id": "s", "command": "y" * 9000})
+        self.assertEqual(len(ev["command"]), events.COMMAND_MAX)
 
     def test_rejects_unusable(self):
         self.assertIsNone(events.clean([1]))

@@ -519,7 +519,7 @@ th{color:var(--mute);font-weight:600;font-size:12px;border-top:0}
     <label class="field"><span>Project</span><select id="ex-project"><option value="">All projects</option></select></label>
   </div>
   <div class="ex-scroll" id="ex-scroll"><ol id="ex-list"></ol></div>
-  <p class="ex-note">Hover a row for all of it, click to copy. Hooks keep the first 200 characters of a prompt.</p>
+  <p class="ex-note">Hover a row for all of it, click to copy its command or file (Shift-click: the description). Hooks keep the first 200 characters of a prompt, and a command without its heredoc text.</p>
 </dialog>
 <dialog class="hooks-dlg" id="hooks-dlg" aria-labelledby="hk-title">
   <div class="ex-head">
@@ -1234,6 +1234,13 @@ if (STANDALONE) {
 // keyboard focus keeps the card open; focus left behind by a mouse click doesn't
 const keyboardFocus = () => { const a = document.activeElement; return !!a && !!a.classList && a.classList.contains("ev") && a.matches(":focus-visible"); };
 function feedText(it) { return it.e.detail || it.kind; }
+// what a click copies: the command as run (or the file) when the event has one, else the description
+function copyTarget(it, plain) {
+  const e = it.e;
+  if (!plain && e.command) return [e.command, "command"];
+  if (!plain && e.path) return [e.path, "path"];
+  return [feedText(it), e.tool ? it.kind : it.kind.toLowerCase()];
+}
 function showPop(btn) {
   const it = ITEMS.get(btn.dataset.k);
   if (!it) return hidePop();
@@ -1248,7 +1255,7 @@ function showPop(btn) {
     ${(e.findings || []).length ? `<div class="pop-finds">${e.findings.map(f => `<div class="pop-find">${WARN} <b>${esc(f.title)}</b>${f.detail ? ": " + esc(f.detail) : ""} <span class="mute">· ${esc(f.severity)} · rule ${esc(f.rule)}</span></div>`).join("")}</div>` : ""}
     ${(e.dismissed || []).length ? `<div class="pop-finds">${e.dismissed.map(f => `<div class="pop-find gone"><b>${esc(f.title)}</b>${f.detail ? ": " + esc(f.detail) : ""} <span class="mute">· marked as a false positive</span></div>`).join("")}</div>` : ""}
     ${e.cwd ? `<div class="pop-foot mono">${esc(e.cwd)}</div>` : ""}
-    <div class="pop-foot">Click to copy${cut ? " · the hook keeps only the start of long text (cADRe never stores full prompts or outputs)" : ""}</div>`;
+    <div class="pop-foot">${e.command || e.path ? `Click to copy the ${e.command ? "command" : "path"} · Shift-click: the description` : "Click to copy"}${cut ? " · the hook keeps only the start of long text (cADRe never stores full prompts or outputs)" : ""}</div>`;
   pop.hidden = false;
   const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
   const left = Math.max(12, Math.min(r.left + (btn.classList.contains("wide") ? 380 : 230), innerWidth - pw - 12));
@@ -1264,7 +1271,7 @@ document.addEventListener("focusin", e => { const b = e.target.closest && e.targ
 document.addEventListener("focusout", e => { if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".ev"))) hidePop(); });
 document.addEventListener("click", e => {
   const b = e.target.closest(".ev"), it = b && ITEMS.get(b.dataset.k);
-  if (it) copyText(feedText(it), it.e.tool ? it.kind : it.kind.toLowerCase());
+  if (it) copyText(...copyTarget(it, e.shiftKey));
 });
 document.addEventListener("scroll", () => { if (performance.now() > ignoreScroll) hidePop(); }, {passive: true, capture: true});
 document.addEventListener("keydown", e => { if (e.key === "Escape") hidePop(); });
