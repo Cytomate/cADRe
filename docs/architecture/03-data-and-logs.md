@@ -23,6 +23,8 @@ scratch installs). The folder is created with mode `0700` on POSIX, files `0600`
 ├── paused            exists = hooks skip their events (content is a human note)
 ├── responses.jsonl   one line per Pause / Resume / Kill / false positive from the dashboard (see 10 · Response)
 ├── dismissed.json    the findings marked as false positives that are in force
+├── rules/            the user's own Sigma rules (optional; written by the user, never by cADRe):
+│                     <category>/<name>.yml, _config.yml (disabled: [...]), _pipeline.yml (see 09 · Detection)
 ├── dashboard.log     stdout/stderr of the dashboard started by the launcher
 ├── tray.log          Windows tray icon errors (pythonw has no console)
 └── indicator.log     Linux status icon errors (D-Bus calls that failed, `status icon stopped: …`)

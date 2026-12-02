@@ -23,6 +23,8 @@ through `registry.expand()` (handles `~`, `%VAR%`, `$VAR`).
 | Tray log | `~\.cadre\tray.log` | – | – | `tray.log()` |
 | Response log | `~\.cadre\responses.jsonl` | `~/.cadre/responses.jsonl` | `~/.cadre/responses.jsonl` | `respond.audit.path()` |
 | False positives | `~\.cadre\dismissed.json` | `~/.cadre/dismissed.json` | `~/.cadre/dismissed.json` | `respond.dismiss.path()` |
+| Shipped detection rules | `%LOCALAPPDATA%\cADRe\app\cadre\detections\` (a checkout: `<checkout>\cadre\detections\`) | `…/cADRe/app/cadre/detections/` | `…/cadre/app/cadre/detections/` | `detect.loader.SHIPPED` |
+| User's detection rules | `~\.cadre\rules\` | `~/.cadre/rules/` | same | `detect.user_dir()` |
 
 ## Autostart and processes
 
