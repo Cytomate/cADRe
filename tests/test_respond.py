@@ -161,7 +161,7 @@ class Dismiss(unittest.TestCase):
     def test_mark_and_take_back(self):
         e = self.mark()
         self.assertEqual((e["action"], e["ok"], e["result"]),
-                         ("dismiss", True, "marked as a false positive: recursive force delete (rm -rf build)"))
+                         ("dismiss", True, "marked as a false positive: Recursive force delete (rm -rf build)"))
         self.assertEqual((e["agent"], e["project"], e["who"], e["rule"], e["detail"], e["severity"]),
                          ("Claude Code", "shop", "s-1", "rm-rf", "rm -rf build", "warn"))
         self.assertTrue(dismiss.is_dismissed(("s-1",), self.rm))
@@ -171,7 +171,7 @@ class Dismiss(unittest.TestCase):
         self.assertEqual(len(dismiss.active()), 1)
         back = self.mark(restore=True)
         self.assertEqual((back["action"], back["ok"], back["result"]),
-                         ("restore", True, "flag restored: recursive force delete (rm -rf build)"))
+                         ("restore", True, "flag restored: Recursive force delete (rm -rf build)"))
         self.assertFalse(dismiss.is_dismissed(("s-1",), self.rm))
         self.assertFalse(self.mark(restore=True)["ok"])
         self.assertEqual([(x["action"], x["ok"]) for x in self.logged()],
@@ -185,7 +185,7 @@ class Dismiss(unittest.TestCase):
 
     def test_a_record_rule_is_marked_whatever_its_detail(self):
         e = self.mark(rule="high-cpu", detail="92%")
-        self.assertEqual((e["detail"], e["result"]), ("", "marked as a false positive: high CPU"))
+        self.assertEqual((e["detail"], e["result"]), ("", "marked as a false positive: High CPU"))
         self.assertTrue(dismiss.is_dismissed(("s-1",), finding("high-cpu", "warn", "97%")))
         self.assertFalse(dismiss.is_dismissed(("s-2",), self.cpu))
         self.assertTrue(self.mark(rule="high-cpu", detail="40%", restore=True)["ok"])

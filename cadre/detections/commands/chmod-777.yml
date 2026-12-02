@@ -1,0 +1,34 @@
+title: 'World-writable permissions'
+id: fba88cf7-2fb2-43b2-a7af-3ecfd474eadb
+name: chmod-777
+status: stable
+description: >
+    chmod 777 or a+rwx: any user on the machine can then change the files.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.defense-impairment
+    - attack.t1222.002
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re: '\bchmod\b[^|;&\n]*\s(?:-R\s+)?0?777\b|\bchmod\b[^|;&\n]*\s(?:a|ugo)\+rwx\b'
+    condition: selection
+falsepositives:
+    - 'Throwaway files in a container or a temp folder.'
+level: medium
+tests:
+    hits:
+        - 'chmod 777 /var/www'
+        - 'chmod -R 777 .'
+        - 'chmod a+rwx x'
+    misses:
+        - 'chmod 755 script.sh'
+        - 'chmod +x run.sh'
+        - |-
+            cat > a.md <<EOF
+            chmod (incl. 777)
+            EOF

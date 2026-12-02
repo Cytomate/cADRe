@@ -85,7 +85,10 @@ python3 -m cadre                    # dashboard -> http://127.0.0.1:8765 (Ctrl+C
 python3 -m cadre --port 9000        # another port
 python3 -m cadre --once             # one-shot table in the terminal
 python3 -m cadre --json             # raw snapshot, for scripts
-python3 -m cadre --rules            # the detection rules (id, severity, file)
+python3 -m cadre rules list [--attack]   # the detection rules (same as --rules)
+python3 -m cadre rules validate [PATH]   # check rule files (default: shipped + ~/.cadre/rules)
+python3 -m cadre rules test [NAME|FILE]  # run rules' hits and misses
+python3 -m cadre rules hunt NAME|FILE [--log F] [--transcripts] [--days N]   # a rule over real data
 python3 -m cadre --responses        # the response log: every Pause / Resume / Kill
 ```
 
@@ -93,7 +96,7 @@ python3 -m cadre --responses        # the response log: every Pause / Resume / K
 rules that fired), the agent's card and office tag show the flag, and the police droid goes to
 agents with a `warn` or `high` finding. The Live activity panel has an **Alerts** tab with only
 flagged events (rule title and the matched command; its count is the last hour's alerts).
-Click the **Risk flags** tile to open the explorer on "Flagged by a rule". Rules and how to add one: `cadre/detect/README.md`. Hooks installed
+Click the **Risk flags** tile to open the explorer on "Flagged by a rule". Rules are Sigma files in `cadre/detections/`, your own in `~/.cadre/rules/` (restart the dashboard after a change); how to write one: `docs/detection/WRITING_RULES.md`. Hooks installed
 before 2026-11-10 don't record the command; re-run `setup` so shell rules can see it.
 
 **Response** (by hand): when a rule newly flags an agent, the tray icon shows a Windows

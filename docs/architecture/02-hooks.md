@@ -215,7 +215,7 @@ and `Info`). Unmapped names just get their first letter upper-cased (`sessionSta
 
 Tool output, file contents and full prompts are never recorded. Secrets in any of these fields
 (API keys, tokens, private keys, `password=...`) are replaced by `[redacted:<kind>]` before the
-line is written (`emit.redact()`, the same table as `cadre/detect/rules/secrets.py`).
+line is written (`emit.redact()`, the same table as `secret_kinds` in `cadre/detections/_pipeline.yml`).
 
 ## Switching hooks off
 

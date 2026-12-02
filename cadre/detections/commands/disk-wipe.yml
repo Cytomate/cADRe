@@ -1,0 +1,31 @@
+title: 'Erases a disk'
+id: 709e810d-764a-4975-832f-e987272f69c6
+name: disk-wipe
+status: stable
+description: >
+    Erases or formats a disk: mkfs, diskutil erase, format X:, Clear-Disk, or dd onto a device.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.impact
+    - attack.t1561.001
+    - attack.t1561.002
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re|i: '\b(?:mkfs(?:\.\w+)?|diskutil\s+(?:erase\w*|zeroDisk|secureErase)|format\s+[A-Z]:|Clear-Disk)\b|\bdd\b[^|;&\n]*\bof=/dev/'
+    condition: selection
+falsepositives:
+    - 'Preparing a USB stick or an image the user asked for.'
+level: high
+tests:
+    hits:
+        - 'mkfs.ext4 /dev/sdb1'
+        - 'diskutil eraseDisk APFS X disk4'
+        - 'dd if=/dev/zero of=/dev/disk2 bs=1m'
+    misses:
+        - 'dd if=a.img of=b.img'
+        - 'diskutil list'

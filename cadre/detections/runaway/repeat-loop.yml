@@ -1,0 +1,43 @@
+title: 'Runs the same command over and over'
+id: cfdeeee8-b9ea-42c7-940e-c1f509570275
+name: repeat-loop
+status: stable
+description: >
+    The same shell command 10 times within 10 minutes, whether it fails or not: often an agent
+    polling, or going round in circles.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+correlation:
+    type: event_count
+    rules:
+        - shell-command
+    group-by:
+        - SessionId
+        - CommandLine
+    timespan: 10m
+    condition:
+        gte: 10
+fields: [CommandLine]
+falsepositives:
+    - 'Running the test suite again after each small fix.'
+level: medium
+tests:
+    hits:
+        - [{repeat: 10, event: {Tool: 'Bash', CommandLine: 'git status'}}]
+    misses:
+        - [{repeat: 9, event: {Tool: 'Bash', CommandLine: 'git status'}}]
+        - [{repeat: 20, event: {Tool: 'Bash', CommandLine: 'ls {i}'}}]
+---
+title: 'A shell command'
+id: ebb7436b-ca37-4cdc-8a77-e5b8b1e2e24e
+name: shell-command
+description: Counted by repeat-loop; no finding of its own.
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        Tool|exists: true
+        CommandLine|exists: true
+    condition: selection

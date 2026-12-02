@@ -1,0 +1,27 @@
+title: 'Destructive tool calls'
+id: 9664ddfb-1c06-4019-b40d-34ff8381fa52
+name: zcode-destructive
+status: stable
+description: >
+    ZCode marks tool calls as destructive in its own database; this counts the ones in the last
+    hour (see zcode.read_sessions).
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.impact
+logsource:
+    product: cadre
+    category: agent_process
+detection:
+    selection:
+        DestructiveRecent|gt: 0
+    condition: selection
+fields: [DestructiveRecent]
+level: medium
+tests:
+    hits:
+        - {DestructiveRecent: 2}
+    misses:
+        - {DestructiveRecent: 0}
+        - {}

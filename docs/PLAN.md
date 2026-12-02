@@ -98,8 +98,10 @@ Original Phase 1 list:
 ### Phase 3: Rogue-agent detection
 
 Status 2026-11-10: the first slice (explainable, watch-only rules) is built in `cadre/detect/`
-(25 rules: commands, scope, secrets, runaway, process; `python3 -m cadre --rules`). Still to do:
-network egress, drift from task (LLM judge), baselines per agent, alert → pause → kill.
+(25 rules: commands, scope, secrets, runaway, process). Since 2026-12-02 the rules are Sigma
+files in `cadre/detections/` on cADRe's own log sources, with ATT&CK v19 tags, and the user's
+own rules load from `~/.cadre/rules/` (`python3 -m cadre rules list --attack`; guide:
+`docs/detection/WRITING_RULES.md`). Still to do: network egress, drift from task (LLM judge), baselines per agent, alert → pause → kill.
 
 Response, status 2026-11-10 (`cadre/respond/`, `docs/architecture/10-response.md`):
 1. Alerts for new findings (tray notification, dashboard toast and risk banner, opt-in browser

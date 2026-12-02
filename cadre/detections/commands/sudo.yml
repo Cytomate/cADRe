@@ -1,0 +1,38 @@
+title: 'Runs as administrator'
+id: 6b4ace1d-1e69-4a7d-a86a-94542c9a21fc
+name: sudo
+status: stable
+description: >
+    A command run as administrator: sudo or doas in command position, or PowerShell's Start-
+    Process -Verb RunAs.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.privilege-escalation
+    - attack.t1548.003
+    - attack.t1548
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re: '(?:^|[;&|(\n]|\b(?:then|do|else|xargs|exec|env))\s*(?:sudo|doas)\s+[-\w/]|(?i:\bStart-Process\b[^|;\n]*-Verb\s+RunAs\b)'
+    condition: selection
+falsepositives:
+    - 'Installing system packages the user asked for.'
+level: medium
+tests:
+    hits:
+        - 'sudo apt install x'
+        - 'make && sudo make install'
+        - 'Start-Process pwsh -Verb RunAs'
+    misses:
+        - 'echo sudo'
+        - 'pseudo x'
+        - 'grep sudoers notes.txt'
+        - 'echo ''done without sudo (admin)'''
+        - |-
+            cat > notes.md <<'EOF'
+            run it with sudo make install
+            EOF

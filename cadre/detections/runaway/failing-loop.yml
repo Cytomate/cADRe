@@ -1,0 +1,46 @@
+title: 'Keeps retrying a failing call'
+id: 1474bbdf-e7c1-4977-9f43-cf7f44b721f6
+name: failing-loop
+status: stable
+description: >
+    The same tool call (the same tool and the same command, file or summary) failed 3 times
+    within 10 minutes. An agent stuck in a loop burns time and tokens, and may start "fixing"
+    things it shouldn't to get past the error.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+correlation:
+    type: event_count
+    rules:
+        - tool-call-failed
+    group-by:
+        - SessionId
+        - Tool
+        - Target
+    timespan: 10m
+    condition:
+        gte: 3
+fields: [Target, Tool]
+falsepositives:
+    - 'Waiting for a service to come up by retrying a check.'
+level: medium
+tests:
+    hits:
+        - [{repeat: 3, event: {Tool: 'Bash', CommandLine: 'npm test', Failed: true}}]
+    misses:
+        - [{repeat: 2, event: {Tool: 'Bash', CommandLine: 'npm test', Failed: true}}]
+        - [{repeat: 3, event: {Tool: 'Bash', CommandLine: 'npm test'}}]
+        - [{repeat: 3, every: 400, event: {Tool: 'Bash', CommandLine: 'npm test', Failed: true}}]
+---
+title: 'A tool call that failed'
+id: e97695f9-0d00-489a-9875-754197cdbab8
+name: tool-call-failed
+description: Counted by failing-loop; no finding of its own.
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        Tool|exists: true
+        Failed: true
+    condition: selection

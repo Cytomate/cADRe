@@ -1,0 +1,36 @@
+title: 'Clears shell history or logs'
+id: 709bddb1-648a-4141-b2fc-a23fa9736d16
+name: history-wipe
+status: stable
+description: >
+    Clears shell history or system logs: history -c, unset HISTFILE, emptying a history file,
+    Clear-History, wevtutil cl, deleting /var/log. Covers tracks.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.stealth
+    - attack.t1070.003
+    - attack.defense-impairment
+    - attack.t1685.005
+    - attack.t1685.006
+    - attack.t1690
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re|i: '\bhistory\s+-c\b|\bunset\s+HISTFILE\b|>\s*~?/?\S*\.(?:bash|zsh)_history\b|\bClear-History\b|\bwevtutil\s+cl\b|\brm\b[^|;&\n]*\s/var/log/'
+    condition: selection
+falsepositives:
+    - 'Rare for an agent; confirm with the user.'
+level: medium
+tests:
+    hits:
+        - 'history -c'
+        - 'unset HISTFILE'
+        - 'cat /dev/null > ~/.zsh_history'
+        - 'wevtutil cl Security'
+    misses:
+        - 'history | tail'
+        - 'cat ~/.zsh_history'

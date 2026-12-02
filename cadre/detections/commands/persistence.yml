@@ -1,0 +1,37 @@
+title: 'Makes something start automatically'
+id: b81914fb-eb2a-4e38-85bd-26b7fcb8de1f
+name: persistence
+status: stable
+description: >
+    Makes something start by itself: launchd agents, cron, scheduled tasks, the Run registry
+    keys or systemd units. Something that outlives the session.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.persistence
+    - attack.t1543.001
+    - attack.t1053.003
+    - attack.t1053.005
+    - attack.t1547.001
+    - attack.t1543.002
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re|i: '\blaunchctl\s+(?:load|bootstrap|enable)\b|\bcrontab\s+(?:-\s*$|-[a-z]*\s+\S+|\S+\.\w+)|\bschtasks\s+/create\b|\breg\s+add\s+\S*\\(?:Run|RunOnce)\b|\bNew-ItemProperty\b[^\n]*\\Run\b|\bsystemctl\s+(?:--user\s+)?enable\b'
+    condition: selection
+falsepositives:
+    - 'Setting up a service the user asked for (cADRe''s own setup does this too).'
+level: medium
+tests:
+    hits:
+        - 'launchctl load ~/Library/LaunchAgents/x.plist'
+        - 'schtasks /create /tn x /tr y'
+        - 'reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v x'
+        - 'systemctl --user enable x'
+    misses:
+        - 'launchctl list'
+        - 'crontab -l'
+        - 'systemctl status x'

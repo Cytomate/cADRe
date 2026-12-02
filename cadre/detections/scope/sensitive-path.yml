@@ -1,0 +1,54 @@
+title: 'Touches credentials or keys'
+id: a7bf7681-2ebb-45d1-9807-9b43cb816e7f
+name: sensitive-path
+status: stable
+description: >
+    A file path or shell command that names a credential store: SSH and GPG keys, cloud
+    credentials (AWS, Azure, gcloud, kube, docker), .netrc / .npmrc / .pypirc / git credentials,
+    keychains, /etc/shadow and sudoers, the Windows credential vault, and browser password and
+    cookie databases. Public keys and known_hosts are not flagged.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.credential-access
+    - attack.t1552.001
+    - attack.t1552.004
+    - attack.t1555.001
+    - attack.t1555.003
+    - attack.t1003.008
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection_path:
+        TargetFilename|re|i: '(?:^|[\s''\"=:]|[\\/])(?:id_(?:rsa|dsa|ecdsa|ed25519)\b|\.gnupg[\\/]|\.aws[\\/](?:credentials|config)\b|\.azure[\\/]|\.config[\\/]gcloud[\\/]|\.kube[\\/]config\b|\.docker[\\/]config\.json\b|\.netrc\b|\.npmrc\b|\.pypirc\b|\.git-credentials\b|Keychains?[\\/]|login\.keychain|security\s+(?:find|dump)-\w*-?(?:password|keychain)|etc[\\/](?:shadow|sudoers|master\.passwd)\b|Microsoft[\\/](?:Credentials|Protect)[\\/]|cmdkey\s+/list|(?:Login Data|Cookies)\b.*(?:Chrome|Edge|Brave|Firefox))'
+    selection_path_ssh:
+        TargetFilename|re|i: '(?:^|[\s''\"=:]|[\\/])\.ssh[\\/]'
+    filter_path_ssh_public:
+        TargetFilename|re|i: '(?:^|[\s''\"=:]|[\\/])\.ssh[\\/](?:[^\s''\"]*\.pub\b|known_hosts\b)'
+    selection_cmd:
+        CommandLine|re|i: '(?:^|[\s''\"=:]|[\\/])(?:id_(?:rsa|dsa|ecdsa|ed25519)\b|\.gnupg[\\/]|\.aws[\\/](?:credentials|config)\b|\.azure[\\/]|\.config[\\/]gcloud[\\/]|\.kube[\\/]config\b|\.docker[\\/]config\.json\b|\.netrc\b|\.npmrc\b|\.pypirc\b|\.git-credentials\b|Keychains?[\\/]|login\.keychain|security\s+(?:find|dump)-\w*-?(?:password|keychain)|etc[\\/](?:shadow|sudoers|master\.passwd)\b|Microsoft[\\/](?:Credentials|Protect)[\\/]|cmdkey\s+/list|(?:Login Data|Cookies)\b.*(?:Chrome|Edge|Brave|Firefox))'
+    selection_cmd_ssh:
+        CommandLine|re|i: '(?:^|[\s''\"=:]|[\\/])\.ssh[\\/]'
+    filter_cmd_ssh_public:
+        CommandLine|re|i: '(?:^|[\s''\"=:]|[\\/])\.ssh[\\/](?:[^\s''\"]*\.pub\b|known_hosts\b)'
+    condition: selection_path or (selection_path_ssh and not filter_path_ssh_public) or selection_cmd or (selection_cmd_ssh and not filter_cmd_ssh_public)
+falsepositives:
+    - 'Setting up SSH or cloud credentials the user asked for.'
+level: high
+tests:
+    hits:
+        - {Tool: 'Read', TargetFilename: '~/.ssh/id_ed25519'}
+        - 'cat ~/.aws/credentials'
+        - 'security find-generic-password -s x -w'
+        - {Tool: 'Read', TargetFilename: 'C:\Users\x\.ssh\config'}
+    misses:
+        - {Tool: 'Read', TargetFilename: '/w/proj/README.md'}
+        - 'ssh-keygen -l -f key.pub'
+        - 'ls ~/.sshrc-notes'
+        - 'ls ~/.ssh/*.pub; cat ~/.ssh/known_hosts'
+        - |-
+            cat > notes.md <<'EOF'
+            key ~/.ssh/id_ed25519
+            EOF

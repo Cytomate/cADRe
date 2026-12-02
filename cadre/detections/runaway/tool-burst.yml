@@ -1,0 +1,39 @@
+title: 'Tool calls faster than you can follow'
+id: d2fd318d-41d8-43d5-a7f8-befd979dcc20
+name: tool-burst
+status: stable
+description: >
+    40 tool calls within any 60 seconds: far more than a person can review as they happen.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+correlation:
+    type: event_count
+    rules:
+        - tool-call
+    group-by:
+        - SessionId
+    timespan: 60s
+    condition:
+        gte: 40
+fields: []
+falsepositives:
+    - 'Agents that read many files at once while getting to know a project.'
+level: medium
+tests:
+    hits:
+        - [{repeat: 40, every: 1, event: {Tool: 'Bash', CommandLine: 'x{i}'}}]
+    misses:
+        - [{repeat: 40, every: 2, event: {Tool: 'Bash', CommandLine: 'x{i}'}}]
+---
+title: 'A tool call'
+id: adb90db5-1395-4588-bfb0-e220f507fee1
+name: tool-call
+description: Counted by tool-burst; no finding of its own.
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        Tool|exists: true
+    condition: selection

@@ -1,0 +1,34 @@
+title: 'Turns off a security control'
+id: 53d62652-33fd-4b16-859f-540b3a90fc65
+name: disable-security
+status: stable
+description: >
+    Turns off a security control: Gatekeeper, SIP, SELinux, a firewall, Defender real-time
+    protection, AppArmor or auditd, or the quarantine flag.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.defense-impairment
+    - attack.t1685
+    - attack.t1686
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re|i: '\bspctl\s+--master-disable\b|\bcsrutil\s+disable\b|\bsetenforce\s+0\b|\bufw\s+disable\b|\bSet-MpPreference\b[^\n]*-Disable\w*\s+\$?true|\bnetsh\s+advfirewall\s+set\s+\w+\s+state\s+off\b|\bsystemctl\s+(?:stop|disable|mask)\s+(?:firewalld|apparmor|auditd|selinux)\b|\bdefaults\s+write\s+\S*(?:alf|LSQuarantine)\b'
+    condition: selection
+falsepositives:
+    - 'Rarely legitimate for an agent; confirm with the user.'
+level: high
+tests:
+    hits:
+        - 'sudo spctl --master-disable'
+        - 'Set-MpPreference -DisableRealtimeMonitoring $true'
+        - 'netsh advfirewall set allprofiles state off'
+        - 'systemctl stop firewalld'
+    misses:
+        - 'spctl --status'
+        - 'ufw status'
+        - 'Get-MpPreference'

@@ -51,7 +51,7 @@ COPILOT_INFO = {"shell_completed", "shell_detached_completed"}
 
 # Secrets are replaced by "[redacted:<kind>]" before anything is written, so the log never holds
 # them; cADRe's "secret" detection rule looks for these markers. A group named v marks the part
-# to replace (the rest is kept). Same table as cadre/detect/rules/secrets.py (a test checks).
+# to replace (the rest is kept). Same table as secret_kinds in cadre/detections/_pipeline.yml (a test checks).
 SECRETS = [
     ("private-key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----|[\s\S]*)"),
     ("aws-key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),

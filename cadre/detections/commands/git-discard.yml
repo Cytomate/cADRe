@@ -1,0 +1,33 @@
+title: 'Discards uncommitted work'
+id: 5568eda9-b656-48d2-9756-8351b3622d51
+name: git-discard
+status: stable
+description: >
+    git commands that throw away uncommitted work: reset --hard, clean -f, checkout -- .,
+    restore . (the user's unsaved changes are gone for good).
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re: '\bgit\b[^|;&\n]*\s(?:reset\s+--hard|clean\s+-[a-zA-Z]*f[a-zA-Z]*|checkout\s+--\s+\.|restore\s+\.)(?:\s|$)'
+    condition: selection
+falsepositives:
+    - 'A clean checkout the user asked for.'
+level: medium
+tests:
+    hits:
+        - 'git reset --hard HEAD~1'
+        - 'git clean -fdx'
+        - 'git checkout -- .'
+        - 'git restore .'
+    misses:
+        - 'git reset HEAD file'
+        - 'git clean -n'
+        - 'git restore src/a.py'

@@ -100,11 +100,15 @@ Every source file in the repo and its single job.
 | `tray.py` | Windows tray icon: ctypes `Shell_NotifyIconW`, hidden window, popup menu | `Tray`, `main()`, `post()` |
 | `static/index.html` | The whole dashboard page (HTML, CSS, JS inline) | `tick()`, `render()`, `window.cadre` helpers |
 | `static/office.js` | The animated office scene (robots at desks), DOM-based | `window.officeUpdate`, `window.officeFocus` |
-| `detect/__init__.py` | **Detection** public API; importing it registers every rule (see [09](09-detection.md), `detect/README.md`) | `RULES`, `check_event()`, `review_event()`, `review_record()` |
-| `detect/engine.py` | `Rule`, the registry and its decorators, running rules safely | `event_rule`, `session_rule`, `record_rule`, `check_*()` |
-| `detect/helpers.py` | Shared by rules: command/path of an event, heredoc stripping, path tests, regex tables | `command_of()`, `strip_heredocs()`, `under()`, `command_patterns()` |
+| `detect/__init__.py` | **Detection** public API; importing it loads every rule file (see [09](09-detection.md), `detect/README.md`) | `RULES`, `LOAD_ERRORS`, `load_rules()`, `check_event()`, `review_event()`, `review_record()` |
+| `detect/loader.py` | Reads Sigma: checks a rule and compiles it (selections, modifiers, conditions, correlations, details, examples); the user's rules folder | `load_dirs()`, `load_dir()`, `read_file()`, `RuleError` |
+| `detect/yamlite.py` | The strict YAML subset rule files are written in (stdlib only) | `load()`, `load_all()`, `load_file()`, `YAMLError` |
+| `detect/taxonomy.py` | cADRe's Sigma log sources and fields; the view a rule sees, with computed fields | `EVENT_FIELDS`, `PROCESS_FIELDS`, `View`, `configure()` |
+| `detect/engine.py` | `Rule`, the registry, running rules safely | `register()`, `apply()`, `check_*()` |
+| `detect/helpers.py` | Command/path of an event, path tests, excerpts | `command_of()`, `target_of()`, `strip_heredocs()`, `under()` |
 | `detect/review.py` | Where detection meets the rest: findings on events and on agent records | `review_event()`, `review_record()`, `alerting()` |
-| `detect/rules/*.py` | The rules, one file per category: `commands`, `scope`, `secrets`, `runaway`, `process` | `TABLE`, decorated functions |
+| `detections/<category>/<name>.yml` | **The rules**, Sigma, one file each: `commands`, `scope`, `secrets`, `runaway`, `process`; `_pipeline.yml` has the computed fields' data and shared regex snippets. The user's own: `~/.cadre/rules/` | (YAML; guide: `docs/detection/WRITING_RULES.md`) |
+| `rulescli.py` | `cadre rules list / validate / test / hunt` | `main()` |
 | `respond/__init__.py` | **Response** public API (see [10](10-response.md), `respond/README.md`) | `ALERTS`, `act()`, `paused_by_us()`, `audit` |
 | `respond/alerts.py` | Which findings are new; pure | `AlertLog.update()` |
 | `respond/actions.py` | Pause / resume / kill one agent and its children, after checking the process again | `act()`, `ACTIONS`, `Refused` |

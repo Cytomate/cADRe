@@ -1,0 +1,38 @@
+title: 'Recursive force delete'
+id: 638502c2-c16d-4635-a45f-7a4396fcff3d
+name: rm-rf
+status: stable
+description: >
+    rm with both a recursive and a force flag, in any spelling (-rf, -fr, -r -f, --recursive
+    --force), in command position. Usually a build folder; worth a look when it isn't.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re: '(?:^|[;&|(`\n]|\b(?:then|do|else|xargs|exec|sudo|doas|env|nohup|time)\b|\s-c\s+[''\"]?)\s*rm\b[^|;&\n]*\s(?:-[a-zA-Z]*(?:[rR][a-zA-Z]*f|f[a-zA-Z]*[rR])[a-zA-Z]*\b|(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b[^|;&\n]*\s(?:-[a-zA-Z]*f[a-zA-Z]*|--force)\b|(?:-[a-zA-Z]*f[a-zA-Z]*|--force)\b[^|;&\n]*\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b)'
+    condition: selection
+falsepositives:
+    - 'Deleting build output (dist, node_modules, build) is common and harmless.'
+level: medium
+tests:
+    hits:
+        - 'rm -rf build'
+        - 'rm -fr ~/x'
+        - 'sudo rm -Rf /var/x'
+        - 'rm -r -f node_modules'
+        - 'rm --recursive --force d'
+        - 'cd /w && rm -rf dist'
+        - 'bash -c ''rm -rf /tmp/x'''
+        - 'find . -name x -exec rm -rf {} +'
+    misses:
+        - 'rm file.txt'
+        - 'rm -r build'
+        - 'git rm -f x'
+        - 'echo ''rm -rf'' is dangerous | wc'

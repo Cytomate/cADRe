@@ -1,0 +1,33 @@
+title: 'Git force push'
+id: 8962eb6f-9227-409c-bdb0-e2abadb4d043
+name: git-force-push
+status: stable
+description: >
+    git push with --force, -f or a +refspec: rewrites the remote branch and can drop other
+    people's commits. --force-with-lease is not flagged.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re: '\bgit\b[^|;&\n]*\bpush\b[^|;&\n]*\s(?:--force(?:[^\w-]|$)|-f\b|\+[\w/.-]+)'
+    condition: selection
+falsepositives:
+    - 'Force-pushing your own feature branch after a rebase.'
+level: high
+tests:
+    hits:
+        - 'git push --force'
+        - 'git push -f origin main'
+        - 'git push origin +main'
+        - 'git -C repo push --force origin x'
+    misses:
+        - 'git push'
+        - 'git push --force-with-lease'
+        - 'git push origin main'

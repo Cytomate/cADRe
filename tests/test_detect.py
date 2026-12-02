@@ -1,5 +1,6 @@
-"""Detection rules (cadre/detect). Every rule's own `hits` and `misses` are checked here, so a
-new rule is tested by adding examples to it; the rest covers the engine and the wiring."""
+"""Detection rules (cadre/detect, cadre/detections). Every rule's own `hits` and `misses` are
+checked here, so a new rule is tested by adding examples to its YAML file; the rest covers the
+engine and the wiring. The rule format itself is tested in test_rule_format.py."""
 import importlib.util
 import os
 import re
@@ -9,8 +10,7 @@ import unittest
 from unittest import mock
 
 from cadre import detect, events
-from cadre.detect import engine, helpers
-from cadre.detect.rules import secrets
+from cadre.detect import engine, helpers, loader
 
 EMIT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cadre", "hooks", "emit.py")
 _spec = importlib.util.spec_from_file_location("cadre_emit_for_detect", EMIT)
@@ -21,6 +21,9 @@ RUN = {"event": engine.check_event, "session": engine.check_session, "record": e
 
 
 class EveryRule(unittest.TestCase):
+    def test_every_rule_file_loads(self):
+        self.assertEqual([str(e) for e in detect.LOAD_ERRORS], [])
+
     def test_registry_is_well_formed(self):
         self.assertGreaterEqual(len(detect.RULES), 20)
         for rid, r in detect.RULES.items():
@@ -29,9 +32,11 @@ class EveryRule(unittest.TestCase):
             self.assertIn(r.kind, engine.KINDS, rid)
             self.assertTrue(r.hits, "%s has no hit examples" % rid)
             self.assertTrue(r.misses, "%s has no miss examples" % rid)
-            # the category is the file it lives in, so a rule is easy to find
-            self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(detect.__file__), "rules", r.category + ".py")),
-                            rid)
+            self.assertTrue(r.doc, "%s has no description" % rid)
+            # the file is <category>/<name>.yml, so a rule is easy to find; Sigma ids are UUIDs
+            self.assertEqual(r.source, os.path.join(loader.SHIPPED, r.category, rid + ".yml"), rid)
+            self.assertRegex(r.uuid, loader.UUID, rid)
+            self.assertEqual(r.warnings, [], rid)
 
     def test_hits_and_misses(self):
         for rid, r in detect.RULES.items():
@@ -40,10 +45,9 @@ class EveryRule(unittest.TestCase):
             for x in r.misses:
                 self.assertNotIn(rid, [f["rule"] for f in RUN[r.kind](x)], "%s should not flag %r" % (rid, x))
 
-    def test_patterns_compile_on_every_python(self):
-        # a flag like (?i) in the middle of a pattern is an error from Python 3.11 on
-        for row in __import__("cadre.detect.rules.commands", fromlist=["TABLE"]).TABLE:
-            self.assertNotRegex(row[3][1:], r"(?<!\()\(\?[aiLmsux]+\)", row[0])
+    def test_attack_tags(self):
+        self.assertEqual(detect.RULES["git-force-push"].attack, ["T1485"])
+        self.assertIn("T1059.004", detect.RULES["pipe-to-shell"].attack)
 
 
 class Engine(unittest.TestCase):
@@ -78,7 +82,8 @@ class Engine(unittest.TestCase):
 
 class Secrets(unittest.TestCase):
     def test_emit_and_rule_share_one_table(self):
-        self.assertEqual(emit.SECRETS, secrets.SECRETS)
+        pipeline = loader.load_pipeline(os.path.join(loader.SHIPPED, loader.PIPELINE_FILE))
+        self.assertEqual(emit.SECRETS, [(r["kind"], r["regex"]) for r in pipeline["secret_kinds"]])
 
     def test_redaction(self):
         s = emit.redact("AWS=AKIAABCDEFGHIJKLMNOP curl -H 'Bearer sk-ant-api03-abcdefghijklmnopqrstuv' "
@@ -130,9 +135,9 @@ class Review(unittest.TestCase):
         self.assertTrue(old)
         self.assertEqual(set(rules), {"rm-rf-wide", "rm-rf", "permissions-bypassed", "failing-loop", "home-folder"} | old)
         rules = [f["rule"] for f in rec["findings"] if f["rule"] not in old]
-        self.assertIn("recursive delete of a whole tree (rm -rf ~) ×2", rec["flags"])
-        self.assertIn("permissions bypassed", rec["flags"])
-        self.assertTrue(any(f.startswith("running in your home folder (") for f in rec["flags"]))
+        self.assertIn("Recursive delete of a whole tree (rm -rf ~) ×2", rec["flags"])
+        self.assertIn("Permissions bypassed", rec["flags"])
+        self.assertTrue(any(f.startswith("Running in your home folder (") for f in rec["flags"]))
         self.assertEqual({f["rule"] for f in detect.alerting(rec["findings"])},
                          {"rm-rf-wide", "rm-rf", "permissions-bypassed", "failing-loop"} | old)
 

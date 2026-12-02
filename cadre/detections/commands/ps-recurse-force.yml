@@ -1,0 +1,29 @@
+title: 'Recursive force delete'
+id: 7f94637b-fe25-4cda-80bf-0cd3e23a2984
+name: ps-recurse-force
+status: stable
+description: >
+    PowerShell's Remove-Item (or its aliases rm, del, rd, rmdir) with both -Recurse and -Force.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        CommandLine|re|i: '\b(?:Remove-Item|rm|del|rd|rmdir)\b[^|;&\n]*\s(?:-Recurse\b[^|;&\n]*\s-Force|-Force\b[^|;&\n]*\s-Recurse)\b'
+    condition: selection
+falsepositives:
+    - 'Deleting build output on Windows.'
+level: medium
+tests:
+    hits:
+        - 'Remove-Item -Recurse -Force C:\tmp\x'
+        - 'rm .\dist -Force -Recurse'
+    misses:
+        - 'Remove-Item x.txt'
+        - 'Remove-Item -Recurse dist'

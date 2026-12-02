@@ -183,9 +183,15 @@ at a session's recent events, and at how the agent's process runs.
 | | `zcode-destructive` | warn | destructive tool calls (ZCode) |
 | | `home-folder`, `root-folder` | info | running in your home folder or at the filesystem root |
 
-`python3 -m cadre --rules` lists them with the file each one lives in. Adding a rule is one
-decorated function with its own `hits` and `misses` examples: see
-[cadre/detect/README.md](cadre/detect/README.md).
+Rules are **detection as code** in the open [Sigma](https://github.com/SigmaHQ/sigma-specification)
+format: one file per rule in `cadre/detections/<category>/`, on cADRe's own log sources (what an
+agent does, how its process runs; loops are Sigma correlations), with a description, level,
+MITRE ATT&CK tags and its own `hits` and `misses` examples that the test suite runs. Your own
+rules go in `~/.cadre/rules/`: new ones, replacements for shipped ones (same name), and a
+`_config.yml` to turn shipped ones off. `python3 -m cadre rules list --attack` lists them; `cadre rules validate`,
+`test` and `hunt` (run a rule over your real event log or Claude Code transcripts) help write
+new ones. How to write a rule:
+[docs/detection/WRITING_RULES.md](docs/detection/WRITING_RULES.md).
 
 Where a flag shows up:
 
@@ -358,7 +364,8 @@ sleeping   Claude Code      -       -      billing-service  2h ago       Edit: s
 | `python3 -m cadre` | the live dashboard |
 | `python3 -m cadre --once` | one-shot terminal table |
 | `python3 -m cadre --json` | the raw snapshot, for scripts and other tools |
-| `python3 -m cadre --rules` | the detection rules |
+| `python3 -m cadre rules list` | the detection rules (`--attack`: ATT&CK techniques) |
+| `python3 -m cadre rules validate \| test \| hunt` | check, test and try a rule on real data |
 | `python3 -m cadre --responses` | the response log |
 | `python3 -m cadre setup` / `uninstall` | one-step install and its undo (`--dry-run` shows the plan) |
 | `python3 -m cadre start` | start the installed dashboard and its status icon |
@@ -427,7 +434,8 @@ cadre/
   codex.py        read-only Codex session reader
   zcode.py        read-only ZCode session database reader
   events.py       the event log: append, tail, history, filters
-  detect/         detection rules, one file per category
+  detections/     the detection rules, Sigma, one file each (<category>/<name>.yml)
+  detect/         the rule engine: format, loader, YAML reader, review
   respond/        alerts, Pause / Resume / Kill, false positives, the response log
   installer.py    --install-hooks / --uninstall-hooks
   hooks/emit.py   the hook every agent runs
@@ -458,7 +466,8 @@ cadre/
 |---|---|
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Every command: setup, hooks, autostart, troubleshooting, building the Windows installer |
 | [docs/architecture/](docs/architecture/README.md) | How it works inside, with diagrams: setup, hooks, data, backend, API, frontend, detection, response |
-| [cadre/detect/README.md](cadre/detect/README.md) | How to add a detection rule |
+| [docs/detection/WRITING_RULES.md](docs/detection/WRITING_RULES.md) | How to write a detection rule: the format, testing, hunting |
+| [cadre/detect/README.md](cadre/detect/README.md) | The rule engine inside |
 | [cadre/respond/README.md](cadre/respond/README.md) | Alerts, actions, false positives and the response log |
 | [docs/PLAN.md](docs/PLAN.md) | Roadmap |
 

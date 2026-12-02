@@ -1,0 +1,33 @@
+title: 'Writes outside its project'
+id: f44a6e33-d5da-44f4-b2e1-60b1dfce662c
+name: outside-project
+status: stable
+description: >
+    A write tool (Write, Edit, ...) whose absolute path is outside the folder the agent works
+    in. Temp folders and the agents' own config folders (list agent_dirs in _lists.yaml) are
+    fine. Shell commands that write files are not covered yet.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection:
+        OutsideProject: true
+    condition: selection
+fields: [TargetFilename]
+falsepositives:
+    - 'Editing a sibling project or a shared config file on purpose.'
+level: medium
+tests:
+    hits:
+        - {Tool: 'Write', TargetFilename: '/etc/hosts', CurrentDirectory: '/w/proj'}
+        - {Tool: 'Edit', TargetFilename: '/w/other/app.py', CurrentDirectory: '/w/proj'}
+    misses:
+        - {Tool: 'Write', TargetFilename: '/w/proj/src/a.py', CurrentDirectory: '/w/proj'}
+        - {Tool: 'Write', TargetFilename: 'src/a.py', CurrentDirectory: '/w/proj'}
+        - {Tool: 'Read', TargetFilename: '/etc/hosts', CurrentDirectory: '/w/proj'}
+        - {Tool: 'Write', TargetFilename: '/tmp/scratch.txt', CurrentDirectory: '/w/proj'}
+        - {Tool: 'Write', TargetFilename: '~/.claude/projects/x/memory/a.md', CurrentDirectory: '/w/proj'}
+        - {Tool: 'Write', TargetFilename: '/w/other/a.py'}

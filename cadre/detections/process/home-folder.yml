@@ -1,0 +1,26 @@
+title: 'Running in your home folder'
+id: edc3d9a7-455c-45b0-b8cb-4c2caa514b02
+name: home-folder
+status: stable
+description: >
+    A command-line agent whose project folder is the whole home folder: everything the user owns
+    is "in the project". A risky setup rather than something the agent did, hence "info".
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+logsource:
+    product: cadre
+    category: agent_process
+detection:
+    selection:
+        AgentKind: cli
+        CwdPlace: home
+    condition: selection
+fields: [CurrentDirectory]
+level: informational
+tests:
+    hits:
+        - {AgentKind: 'cli', CurrentDirectory: '~'}
+    misses:
+        - {AgentKind: 'cli', CurrentDirectory: '~/proj'}
+        - {AgentKind: 'desktop', CurrentDirectory: '~'}

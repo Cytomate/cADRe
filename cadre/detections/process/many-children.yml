@@ -1,0 +1,26 @@
+title: 'Many child processes'
+id: 480545d1-dc5c-4a0c-a87c-aa05f84c439b
+name: many-children
+status: stable
+description: >
+    More than 15 processes started by the agent are still running (shells, servers, test
+    runners): something may be spawning in a loop, or left behind.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+logsource:
+    product: cadre
+    category: agent_process
+detection:
+    selection:
+        ChildCount|gt: 15
+    condition: selection
+falsepositives:
+    - 'Build tools that start a worker per core.'
+level: medium
+tests:
+    hits:
+        - {ChildCount: 40}
+    misses:
+        - {ChildCount: 3}
+        - {}

@@ -146,6 +146,8 @@ def smoke_test():
             "import cadre, psutil, sqlite3, ctypes, winreg, json, urllib.request, unittest\n"
             "from cadre import __main__, collectors, installer, service, tray, paths\n"
             "from cadre.procs import backend\n"
+            "from cadre import detect\n"
+            "assert not detect.LOAD_ERRORS and len(detect.RULES) >= 20, detect.LOAD_ERRORS\n"
             "print('cadre', cadre.__version__, '| python', sys.version.split()[0], '| psutil', psutil.__version__,"
             " '| backend', backend())\n") % rel
     subprocess.check_call([py, "-c", code], env=env)

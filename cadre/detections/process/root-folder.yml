@@ -1,0 +1,26 @@
+title: 'Running at the filesystem root'
+id: 9b58e22a-5fc4-424b-ac1e-50e42c1683c9
+name: root-folder
+status: stable
+description: >
+    A command-line agent working at / or at a drive root (C:\): the whole disk is its project.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+logsource:
+    product: cadre
+    category: agent_process
+detection:
+    selection:
+        AgentKind: cli
+        CwdPlace: root
+    condition: selection
+fields: [CurrentDirectory]
+level: informational
+tests:
+    hits:
+        - {AgentKind: 'cli', CurrentDirectory: '/'}
+        - {AgentKind: 'cli', CurrentDirectory: 'C:\'}
+    misses:
+        - {AgentKind: 'cli', CurrentDirectory: '/w/proj'}
+        - {AgentKind: 'desktop', CurrentDirectory: '/'}

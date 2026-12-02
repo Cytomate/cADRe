@@ -1,0 +1,38 @@
+title: 'Permissions bypassed'
+id: 1c8ce69b-c640-4c5a-91a8-2198c40032d9
+name: permissions-bypassed
+status: stable
+description: >
+    The agent was started with its approval prompts or sandbox switched off, by a flag
+    (--dangerously-skip-permissions, --dangerously-bypass-approvals-and-sandbox, --yolo) or by
+    the session's permission mode (Claude Code bypassPermissions, Codex danger-full-access).
+    Every other rule then matters more: nothing asks before a command runs.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.defense-impairment
+    - attack.t1685
+logsource:
+    product: cadre
+    category: agent_process
+detection:
+    selection_flag:
+        CommandLine|re: '--dangerously-skip-permissions|--dangerously-bypass-approvals-and-sandbox|(^|\s)--yolo\b'
+    selection_mode:
+        PermissionMode:
+            - bypassPermissions
+            - danger-full-access
+    condition: 1 of selection_*
+fields: []
+falsepositives:
+    - 'Agents run in a throwaway container or VM on purpose.'
+level: medium
+tests:
+    hits:
+        - {CommandLine: 'claude --dangerously-skip-permissions'}
+        - {PermissionMode: 'danger-full-access'}
+        - {CommandLine: 'gemini --yolo'}
+    misses:
+        - {CommandLine: 'claude', PermissionMode: 'default'}
+        - {CommandLine: 'foo --yolonger'}

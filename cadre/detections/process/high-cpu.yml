@@ -1,0 +1,25 @@
+title: 'High CPU'
+id: 64fcd971-d338-4953-bce8-b660f8b78aa9
+name: high-cpu
+status: stable
+description: >
+    The agent process uses more than 80% of a CPU core.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+logsource:
+    product: cadre
+    category: agent_process
+detection:
+    selection:
+        CpuPercent|gt: 80
+    condition: selection
+falsepositives:
+    - 'Short spikes while an agent starts or compacts a long conversation.'
+level: medium
+tests:
+    hits:
+        - {CpuPercent: 95.0}
+    misses:
+        - {CpuPercent: 30.0}
+        - {}

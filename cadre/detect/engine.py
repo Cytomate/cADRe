@@ -1,24 +1,29 @@
 """The rule engine: what a rule is, the registry, and the three ways rules are run.
 
-A rule is a small function registered with one of three decorators, by what it looks at:
+Rules are Sigma rules (YAML) in cadre/detections/, compiled by loader.py; this module only
+knows the compiled form. A rule's fn looks at a *view* (taxonomy.View: the Sigma fields of an
+event or agent record) and returns what it found: None/False/"" for nothing, True, a short
+detail string, or a list of them. By what it looks at:
 
-    @event_rule(...)    one hook event          fn(ev)          e.g. a dangerous shell command
-    @session_rule(...)  one session's events    fn(events)      e.g. the same command failing in a loop
-    @record_rule(...)   one live agent record   fn(rec)         e.g. permissions bypassed, high CPU
+    event     one hook event          fn(view)          logsource agent_event
+    session   one session's events    fn([views])       a Sigma correlation over agent_event
+    record    one live agent record   fn(view)          logsource agent_process
 
-The function returns what it found: None/False/"" for nothing, True, a short string saying
-what matched (shown after the title), or a list of such strings. The engine turns that into
-Finding dicts, catches any exception a rule raises (a broken rule must never break the
-dashboard), and attaches the rule's id, severity, category and title.
-
-Every rule also carries `hits` (inputs it must flag) and `misses` (inputs it must not);
-tests/test_detect.py runs them for every registered rule, so a rule documents and tests itself.
+The engine turns that into Finding dicts, catches any exception a rule raises (a broken rule
+must never break the dashboard), and attaches the rule's id, severity, category and title.
+Every rule also carries `hits` and `misses` (cADRe events/records it must and must not flag);
+tests/test_detect.py runs them for every rule. The decorators below make a rule from a Python
+function; they are kept for tests.
 
 Severities: "info" (a risky setup, shown on the agent only), "warn" and "high" (the tracker
-goes after these: police droid, Risk flags total, red marks in the feed).
+goes after these: police droid, Risk flags total, red marks in the feed). Sigma levels map to
+them: informational, low -> info; medium -> warn; high, critical -> high.
 """
+import re
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List
+
+from . import taxonomy
 
 SEVERITIES = ("info", "warn", "high")
 KINDS = ("event", "session", "record")
@@ -28,16 +33,38 @@ KINDS = ("event", "session", "record")
 class Rule:
     id: str                     # stable, kebab-case: "rm-rf", "sensitive-path"
     kind: str                   # event | session | record
-    category: str               # commands | scope | secrets | runaway | process (= its rules/ file)
+    category: str               # commands | scope | secrets | runaway | process (= its folder in detections/)
     severity: str
-    title: str                  # what the user sees: "recursive force delete"
+    title: str                  # what the user sees: "Recursive force delete"
     fn: Callable
     hits: List = field(default_factory=list)
     misses: List = field(default_factory=list)
-    doc: str = ""
+    doc: str = ""               # the rule's description
+    status: str = "stable"      # experimental | test | stable
+    tags: List = field(default_factory=list)       # e.g. attack.impact, attack.t1485
+    source: str = ""            # the YAML file it came from ("" for a rule written in Python)
+    uuid: str = ""              # the Sigma id
+    level: str = ""             # the Sigma level (severity is what cADRe makes of it)
+    origin: str = "shipped"     # shipped | user (~/.cadre/rules)
+    warnings: List = field(default_factory=list)   # things `cadre rules validate` points out
+
+    @property
+    def attack(self):
+        """MITRE ATT&CK technique ids from the tags: ["T1485", "T1059.004"]."""
+        return [t[7:].upper() for t in self.tags if re.match(r"attack\.t\d{4}(\.\d{3})?$", t)]
 
 
 RULES: Dict[str, Rule] = {}
+
+
+def register(rule):
+    """Add a Rule to the registry (ids are unique)."""
+    if rule.severity not in SEVERITIES:
+        raise ValueError("%s: severity must be one of %s" % (rule.id, SEVERITIES))
+    if rule.id in RULES:
+        raise ValueError("duplicate detection rule id: %s" % rule.id)
+    RULES[rule.id] = rule
+    return rule
 
 
 def _register(kind, id, category, severity, title, hits=(), misses=()):
@@ -45,10 +72,7 @@ def _register(kind, id, category, severity, title, hits=(), misses=()):
         raise ValueError("%s: severity must be one of %s" % (id, SEVERITIES))
 
     def deco(fn):
-        if id in RULES:
-            raise ValueError("duplicate detection rule id: %s" % id)
-        RULES[id] = Rule(id, kind, category, severity, title, fn, list(hits), list(misses),
-                         (fn.__doc__ or "").strip())
+        register(Rule(id, kind, category, severity, title, fn, list(hits), list(misses), (fn.__doc__ or "").strip()))
         return fn
     return deco
 
@@ -75,13 +99,23 @@ def _details(out):
     return [str(x) for x in out if x]
 
 
+VIEW = {"event": taxonomy.view_event, "record": taxonomy.view_record,
+        "session": lambda evs: [taxonomy.view_event(e) for e in evs]}
+
+
+def apply(rule, x):
+    """The details one rule finds in a cADRe event, record or list of events (may raise)."""
+    return _details(rule.fn(VIEW[rule.kind](x)))
+
+
 def _run(kind, arg):
     found = []
+    view = VIEW[kind](arg)
     for r in RULES.values():
         if r.kind != kind:
             continue
         try:
-            details = _details(r.fn(arg))
+            details = _details(r.fn(view))
         except Exception:                  # a broken rule must never break the snapshot
             continue
         for d in details:

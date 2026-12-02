@@ -1,0 +1,43 @@
+# Data for cADRe's pipeline: the step that turns an event or agent record into the Sigma
+# fields rules see (cadre/detect/taxonomy.py). Sigma rules have no code, so the few fields
+# that need it are worked out there, from this data.
+#
+# A rules folder of your own (~/.cadre/rules) may have a _pipeline.yml too: its agent_dirs
+# are added to these, its secret_kinds replace them.
+#
+# Guide: docs/detection/WRITING_RULES.md
+
+# Folders under the home folder where agents keep their own config and memory: writing there
+# doesn't make OutsideProject true.
+agent_dirs: [.claude, .claude-glm, .codex, .gemini, .copilot, .cursor, .codeium, .zcode, .cadre]
+
+# Secret kinds, for the Secrets field. The hook (cadre/hooks/emit.py) has the same table to
+# redact secrets before they are written; a test checks the two match, so change both.
+# A row with a group named v redacts only that group (the value, not the key name).
+secret_kinds:
+    - kind: private-key
+      regex: '-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----|[\s\S]*)'
+    - kind: aws-key
+      regex: '\b(?:AKIA|ASIA)[0-9A-Z]{16}\b'
+    - kind: github-token
+      regex: '\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,})'
+    - kind: api-key
+      regex: '\bsk-[A-Za-z0-9_-]{20,}'
+    - kind: slack-token
+      regex: '\bxox[abprs]-[A-Za-z0-9-]{10,}'
+    - kind: google-key
+      regex: '\bAIza[0-9A-Za-z_-]{35}'
+    - kind: jwt
+      regex: '\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}'
+    - kind: password
+      regex: '(?i)(?:(?<![\w:.])(?:password|passwd|secret|token|api[_-]?key|access[_-]?key)\b\s*[=:]\s*|--(?:password|token|api-key|secret)[= ])[''\"]?(?P<v>(?![$%<{\[|(])[^\s''\"|`,;)]{8,})'
+
+# Regex pieces several rules repeat (Sigma has no macros, so each rule holds its whole
+# pattern). A test checks that every rule using the start of a snippet has it whole, so a
+# fix to one copy can't be forgotten in the others.
+snippets:
+    # command position: the start, after ; & | ( ` or a newline, after then/do/else/xargs/
+    # exec/sudo/doas/env/nohup/time, or inside sh -c '...'
+    cmd: '(?:^|[;&|(`\n]|\b(?:then|do|else|xargs|exec|sudo|doas|env|nohup|time)\b|\s-c\s+[''\"]?)\s*'
+    # rm with both a recursive and a force flag, any spelling, in command position
+    rm_rf: '(?:^|[;&|(`\n]|\b(?:then|do|else|xargs|exec|sudo|doas|env|nohup|time)\b|\s-c\s+[''\"]?)\s*rm\b[^|;&\n]*\s(?:-[a-zA-Z]*(?:[rR][a-zA-Z]*f|f[a-zA-Z]*[rR])[a-zA-Z]*\b|(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b[^|;&\n]*\s(?:-[a-zA-Z]*f[a-zA-Z]*|--force)\b|(?:-[a-zA-Z]*f[a-zA-Z]*|--force)\b[^|;&\n]*\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b)'

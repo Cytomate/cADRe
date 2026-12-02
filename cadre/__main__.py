@@ -288,18 +288,6 @@ def print_table(snap):
         print("  %s %-24s %s" % ("●" if i["active"] else "○", i["agent"], i["evidence"][0]))
 
 
-def print_rules():
-    from . import detect
-    rows = sorted(detect.RULES.values(), key=lambda r: (r.category, -detect.rank(r.severity), r.id))
-    cat = None
-    for r in rows:
-        if r.category != cat:
-            cat = r.category
-            print("\n%s  (cadre/detect/rules/%s.py)" % (cat, cat))
-        print("  %-22s %-5s %-8s %s" % (r.id, r.severity, r.kind, r.title))
-    print("\n%d rules. How to add one: cadre/detect/README.md" % len(rows))
-
-
 def print_responses():
     from . import respond
     rows = respond.audit.entries(200)
@@ -318,7 +306,11 @@ def main():
             s.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
-    ap = argparse.ArgumentParser(prog="cadre")
+    if sys.argv[1:2] == ["rules"]:          # its own sub-commands: list, validate, test, hunt
+        from . import rulescli
+        raise SystemExit(rulescli.main(sys.argv[2:]))
+    ap = argparse.ArgumentParser(prog="cadre", epilog="Detection rules: cadre rules {list,validate,test,hunt} "
+                                                      "(cadre rules -h)")
     ap.add_argument("command", nargs="?", choices=["setup", "uninstall", "start", "menubar", "tray"],
                     help="setup: install for this user (hooks, autostart, dashboard); uninstall: undo it; "
                          "start: start the installed dashboard (and its status icon) again; "
@@ -336,7 +328,7 @@ def main():
     ap.add_argument("--ttl", type=float, default=2.0, help="seconds between collections")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--rules", action="store_true", help="list the detection rules and where each one lives")
+    ap.add_argument("--rules", action="store_true", help="list the detection rules (same as: cadre rules list)")
     ap.add_argument("--responses", action="store_true",
                     help="list the response log: every Pause, Resume and Kill done from the dashboard")
     ap.add_argument("--install-hooks", action="store_true",
@@ -364,7 +356,8 @@ def main():
         agents = {s.strip() for s in a.agents.split(",")} if a.agents else None
         raise SystemExit(installer.run(install=a.install_hooks, dry_run=a.dry_run, agents=agents))
     if a.rules:
-        print_rules()
+        from . import rulescli
+        raise SystemExit(rulescli.main(["list"]))
     elif a.responses:
         print_responses()
     elif a.json:

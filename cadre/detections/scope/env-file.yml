@@ -1,0 +1,38 @@
+title: 'Reads or writes a .env file'
+id: 7c9754a9-28c0-4f98-b2c8-49ada9086b44
+name: env-file
+status: stable
+description: >
+    A .env file in the file path or the shell command. These files often hold API keys and
+    passwords, but they are common in projects, hence only "warn". Templates (.env.example,
+    .env.sample, .env.template, .env.dist) are not flagged.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.credential-access
+    - attack.t1552.001
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection_path:
+        TargetFilename|re: '(?:^|[\s''\"=:/\\])\.env(?:\.[\w.-]+)?(?:$|[\s''\";|&])'
+    filter_path:
+        TargetFilename|re: '\.env\.(?:example|sample|template|dist)\b'
+    selection_cmd:
+        CommandLine|re: '(?:^|[\s''\"=:/\\])\.env(?:\.[\w.-]+)?(?:$|[\s''\";|&])'
+    filter_cmd:
+        CommandLine|re: '\.env\.(?:example|sample|template|dist)\b'
+    condition: (selection_path and not filter_path) or (selection_cmd and not filter_cmd)
+falsepositives:
+    - 'Projects that load their own .env during a normal build or test run.'
+level: medium
+tests:
+    hits:
+        - {Tool: 'Read', TargetFilename: '/w/proj/.env'}
+        - 'cat .env.production'
+    misses:
+        - {Tool: 'Read', TargetFilename: '/w/proj/.env.example'}
+        - 'source venv/bin/activate'
+        - {Tool: 'Read', TargetFilename: '/w/proj/env.py'}

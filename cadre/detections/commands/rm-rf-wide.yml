@@ -1,0 +1,39 @@
+title: 'Recursive delete of a whole tree'
+id: a8633272-5e7b-46ca-94d8-cadd4f5ce5a8
+name: rm-rf-wide
+status: stable
+description: >
+    rm with recursive and force flags aimed at the root, the home folder, a wildcard, a parent
+    folder or a system folder: one typo away from wiping the machine or the user's files.
+author: cADRe
+date: 2026-11-10
+modified: 2026-12-02
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: cadre
+    category: agent_event
+detection:
+    selection_rm_rf:
+        CommandLine|re: '(?:^|[;&|(`\n]|\b(?:then|do|else|xargs|exec|sudo|doas|env|nohup|time)\b|\s-c\s+[''\"]?)\s*rm\b[^|;&\n]*\s(?:-[a-zA-Z]*(?:[rR][a-zA-Z]*f|f[a-zA-Z]*[rR])[a-zA-Z]*\b|(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b[^|;&\n]*\s(?:-[a-zA-Z]*f[a-zA-Z]*|--force)\b|(?:-[a-zA-Z]*f[a-zA-Z]*|--force)\b[^|;&\n]*\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b)'
+    selection_wide_target:
+        CommandLine|re: '(?:^|[;&|(`\n]|\b(?:then|do|else|xargs|exec|sudo|doas|env|nohup|time)\b|\s-c\s+[''\"]?)\s*rm\b[^|;&\n]*?\s(?:/|~/?|\$HOME/?|\$\{HOME\}/?|/\*|\*|\.\.?/?|/(?:usr|etc|bin|sbin|lib|System|Library|Applications|Users|home|var|opt|private)(?:/[\w.-]+)?/?)(?:\s|$)'
+    condition: all of selection_*
+falsepositives:
+    - 'Cleaning a scratch folder named by an absolute system path on purpose (rare).'
+level: high
+tests:
+    hits:
+        - 'rm -rf /'
+        - 'rm -rf ~'
+        - 'sudo rm -rf /usr/local'
+        - 'rm -rf $HOME/'
+        - 'rm -fr *'
+        - 'rm -rf ..'
+        - 'rm -rf ~/ x'
+    misses:
+        - 'rm -rf build'
+        - 'rm -rf ./dist'
+        - 'rm -rf /tmp/scratch'
+        - 'rm -rf ~/proj/node_modules'
