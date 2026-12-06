@@ -57,6 +57,19 @@ class MatchSpec(unittest.TestCase):
         self.assertIsNone(key("/Users/x/.codex/packages/app-server-daemon/bin/codex",
                               "/Users/x/.codex/packages/app-server-daemon/bin/codex app-server"))
 
+    def test_claude_daemon_excluded(self):
+        exe = r"C:\Users\me\.local\bin\claude.exe"
+        # seen on Windows: the --bg sessions' host, started in the home folder
+        self.assertIsNone(key(exe, exe + r" daemon run --json-path C:\Users\me\.claude\daemon.json "
+                                         r'--origin transient --spawned-by {"label":"claude"}'))
+        self.assertIsNone(key("/Users/x/.local/bin/claude", "claude daemon run"))
+        self.assertIsNone(key("node", "node /usr/lib/node_modules/@anthropic-ai/claude-code/cli.js daemon run"))
+        # a --bg session's pty host and a prompt that mentions the daemon are sessions
+        self.assertEqual(key(exe, exe + r" --bg-pty-host \\.\pipe\cc-daemon-x 120 30 -- " + exe
+                                        + " --session-id abc"), "claude-code")
+        self.assertEqual(key("claude", 'claude -p "restart the daemon"'), "claude-code")
+        self.assertEqual(key(exe, '"' + exe + '" --resume x'), "claude-code")
+
 
 class Expand(unittest.TestCase):
     def test_home_and_vars(self):

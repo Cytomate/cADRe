@@ -54,6 +54,10 @@ AGENTS = [
         binaries=["claude"],
         config_dirs=["~/.claude"],
         session_source="claude",
+        # `claude daemon run ?` hosts background (--bg) sessions; it runs in the folder it was
+        # started from (often home) and is no session itself. Its sessions are listed by their
+        # own `--bg-pty-host` processes. Only `daemon` as the first argument (after node's .js).
+        exclude_args=r"(?i)^(\"[^\"]*\"|\S+)(\s+(\"[^\"]*\"|\S+)\.m?js\"?)?\s+daemon(\s|$)",
     ),
     AgentSpec(
         key="claude-desktop", name="Claude Desktop", kind="desktop",

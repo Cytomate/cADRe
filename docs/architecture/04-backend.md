@@ -41,7 +41,7 @@ flowchart TD
 |---|---|---|
 | `exe_pattern` | regex on the executable / `argv[0]` | `(^|/)claude$` or `claude.exe` not under `AnthropicClaude` / `WindowsApps\Claude_` |
 | `args_pattern` | regex on the full command line, only when the exe is `node`, `bun`, `python`, `python3` or `deno` | `@anthropic-ai[\\/]claude-code[\\/]` |
-| `exclude_args` | processes that aren't sessions | Codex: `[\\/]app-server-daemon[\\/]` |
+| `exclude_args` | processes that aren't sessions | Codex: `[\\/]app-server-daemon[\\/]`; Claude Code: `claude daemon …` |
 | `binaries`, `apps`, `config_dirs` | "installed" evidence | `claude`, –, `~/.claude` |
 | `session_source` | which deep reader to use | `claude` / `codex` |
 
